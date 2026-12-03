@@ -1,0 +1,200 @@
+require "test_helper"
+
+class Lineage::VersionedTest < ActiveSupport::TestCase
+  test "a record of a versioned type keeps the versions saved of it" do
+    article = Article.create!(title: "Spring lawn care")
+
+    version = article.save_version
+
+    assert_equal [ version ], article.versions.to_a
+  end
+
+  test "each version saved of a record takes the next number" do
+    article = Article.create!(title: "Spring lawn care")
+
+    article.save_version
+    second = article.save_version
+
+    assert_equal 2, second.number
+  end
+
+  test "a version records the version it started from" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+
+    second = article.save_version(started_from: first)
+
+    assert_equal 1, second.started_from_number
+  end
+
+  test "a version keeps the record's contents as they were when it was saved" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+
+    article.update!(title: "Fall lawn care")
+
+    assert_equal({ "title" => "Spring lawn care" }, version.reload.document)
+  end
+
+  test "a version starts as a draft" do
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_predicate article.save_version, :draft?
+  end
+
+  test "publishing a version makes it live" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+
+    article.publish(version)
+
+    assert_predicate version.reload, :live?
+  end
+
+  test "publishing a version makes the version that was live superseded" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+
+    article.publish(article.save_version(started_from: first))
+
+    assert_predicate first.reload, :superseded?
+  end
+
+  test "publishing a version writes it back into the record through the record type's write-back" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    article.update!(title: "Fall lawn care")
+
+    article.publish(version)
+
+    assert_equal "Spring lawn care", article.reload.title
+  end
+
+  test "a write-back that fails leaves the version that was live still live" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    article.update!(title: "")
+    blank = article.save_version(started_from: first)
+
+    assert_raises(ActiveRecord::RecordInvalid) { article.publish(blank) }
+
+    assert_equal [ "live", "draft" ], [ first.reload.status, blank.reload.status ]
+  end
+
+  test "a retired version cannot be published" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.retired!
+
+    assert_raises(Lineage::OutOfService) { article.publish(version) }
+  end
+
+  test "a withdrawn version cannot be published" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.withdrawn!
+
+    assert_raises(Lineage::OutOfService) { article.publish(version) }
+  end
+
+  test "a published version refuses a change to its contents" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    article.publish(version)
+
+    assert_raises(ActiveRecord::ReadOnlyRecord) { version.reload.update!(document: { "title" => "Fall lawn care" }) }
+  end
+
+  test "a draft's contents can change until it is published" do
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+
+    draft.update!(document: { "title" => "Fall lawn care" })
+
+    assert_equal({ "title" => "Fall lawn care" }, draft.reload.document)
+  end
+
+  test "a version refuses a change to its number" do
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+
+    assert_raises(ActiveRecord::ReadOnlyRecord) { draft.update!(number: 7) }
+  end
+
+  test "a record type that allows one draft at a time refuses a second open draft" do
+    guide = Guide.create!(title: "Mowing")
+    guide.save_version
+
+    assert_raises(Lineage::DraftOpen) { guide.save_version }
+  end
+
+  test "a record type that allows several drafts keeps them open side by side" do
+    article = Article.create!(title: "Spring lawn care")
+
+    2.times { article.save_version }
+
+    assert_equal [ "draft", "draft" ], article.versions.map(&:status)
+  end
+
+  test "an earlier version holding a full copy is loaded back as a new draft started from it" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    article.update!(title: "Fall lawn care")
+    article.publish(article.save_version(started_from: first))
+
+    draft = article.draft_from(first)
+
+    assert_equal [ "draft", { "title" => "Spring lawn care" }, 1 ], [ draft.status, draft.document, draft.started_from_number ]
+  end
+
+  test "a record type whose versions hold only changes refuses to load one back as a draft" do
+    guide = Guide.create!(title: "Mowing")
+    first = guide.save_version
+    guide.publish(first)
+
+    assert_raises(Lineage::NotAFullCopy) { guide.draft_from(first) }
+  end
+
+  test "a version belongs to the account that is current when it is saved" do
+    account = Account.create!(name: "Green Acres")
+    Lineage.current_account = -> { account }
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_equal account, article.save_version.account
+  ensure
+    Lineage.current_account = -> { nil }
+  end
+
+  test "a version is found by its public code" do
+    version = Article.create!(title: "Spring lawn care").save_version
+
+    assert_equal version, Lineage::Version.find_by_public_code!(version.to_param)
+  end
+
+  test "a version of another account is not found by its public code" do
+    other = Account.create!(name: "Blue Ridge")
+    Lineage.current_account = -> { other }
+    version = Article.create!(title: "Spring lawn care").save_version
+    mine = Account.create!(name: "Green Acres")
+    Lineage.current_account = -> { mine }
+
+    assert_raises(ActiveRecord::RecordNotFound) { Lineage::Version.find_by_public_code!(version.to_param) }
+  ensure
+    Lineage.current_account = -> { nil }
+  end
+
+  test "a record's versions leave out versions saved under another account" do
+    article = Article.create!(title: "Spring lawn care")
+    other = Account.create!(name: "Blue Ridge")
+    Lineage.current_account = -> { other }
+    article.save_version
+    Lineage.current_account = -> { Account.create!(name: "Green Acres") }
+
+    assert_empty article.versions.reload
+  ensure
+    Lineage.current_account = -> { nil }
+  end
+end

@@ -1,0 +1,30 @@
+scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies, and loading an earlier full copy back as a draft
+
+install:
+  - bin/rails lineage:install:migrations
+  - Lineage.current_account=
+
+develop:
+  - Lineage::Versioned
+  - versioned
+  - version_document
+  - write_back
+  - save_version
+  - draft_from
+  - publish
+  - versions
+  - live_version
+  - open_draft
+  - Lineage::Version
+  - find_by_public_code!
+  - Lineage::OutOfService
+  - Lineage::DraftOpen
+  - Lineage::NotAFullCopy
+
+sources:
+  - lib/lineage.rb
+  - lib/lineage/engine.rb
+  - app/models/concerns/lineage/versioned.rb
+  - app/models/lineage/version.rb
+  - db/migrate/20261203224123_create_lineage_versions.rb
+  - README.md
