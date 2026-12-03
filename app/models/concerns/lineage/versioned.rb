@@ -20,7 +20,7 @@ module Lineage
     def draft_from(version)
       raise Lineage::NotAFullCopy, "Version #{version.number} holds only changes, so it cannot be loaded back as a draft" unless lineage_holds == :full_copy
 
-      new_draft(version.document, version)
+      new_draft(version.document, live_version)
     end
 
     def open_draft = versions.find_by(status: :draft)

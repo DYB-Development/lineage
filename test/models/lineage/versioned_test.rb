@@ -138,7 +138,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_equal [ "draft", "draft" ], article.versions.map(&:status)
   end
 
-  test "an earlier version holding a full copy is loaded back as a new draft started from it" do
+  test "an earlier version holding a full copy is loaded back as a new draft started from the live version" do
     article = Article.create!(title: "Spring lawn care")
     first = article.save_version
     article.publish(first)
@@ -147,7 +147,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     draft = article.draft_from(first)
 
-    assert_equal [ "draft", { "title" => "Spring lawn care" }, 1 ], [ draft.status, draft.document, draft.started_from_number ]
+    assert_equal [ "draft", { "title" => "Spring lawn care" }, 2 ], [ draft.status, draft.document, draft.started_from_number ]
   end
 
   test "a record type whose versions hold only changes refuses to load one back as a draft" do
