@@ -122,4 +122,11 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_raises(ActiveRecord::ReadOnlyRecord) { draft.update!(number: 7) }
   end
+
+  test "a record type that allows one draft at a time refuses a second open draft" do
+    guide = Guide.create!(title: "Mowing")
+    guide.save_version
+
+    assert_raises(Lineage::DraftOpen) { guide.save_version }
+  end
 end

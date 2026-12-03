@@ -4,11 +4,20 @@ module Lineage
 
     included do
       has_many :versions, -> { order(:id) }, class_name: "Lineage::Version", as: :record, dependent: :destroy
+      class_attribute :lineage_drafts, default: :many
+    end
+
+    class_methods do
+      def versioned(drafts: :many) = self.lineage_drafts = drafts
     end
 
     def save_version(started_from: nil)
+      raise Lineage::DraftOpen, "Version #{open_draft.number} is still a draft, so publish or remove it first" if lineage_drafts == :one && open_draft
+
       versions.create!(number: versions.maximum(:number).to_i + 1, started_from_number: started_from&.number, document: version_document)
     end
+
+    def open_draft = versions.find_by(status: :draft)
 
     def live_version = versions.find_by(status: :live)
 
