@@ -6,6 +6,9 @@ module Lineage
 
     enum :status, { draft: "draft", live: "live", superseded: "superseded", retired: "retired", withdrawn: "withdrawn" }
 
+    FIXED = %w[number record_type record_id started_from_number].freeze
+
+    before_update { raise ActiveRecord::ReadOnlyRecord, "A version's number and record cannot change" if changed.intersect?(FIXED) }
     before_update { raise ActiveRecord::ReadOnlyRecord, "Version #{number} is #{status_in_database}, so its contents cannot change" if document_changed? && !draft_in_database? }
 
     def out_of_service? = retired? || withdrawn?

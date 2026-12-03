@@ -115,4 +115,11 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal({ "title" => "Fall lawn care" }, draft.reload.document)
   end
+
+  test "a version refuses a change to its number" do
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+
+    assert_raises(ActiveRecord::ReadOnlyRecord) { draft.update!(number: 7) }
+  end
 end
