@@ -137,4 +137,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal [ "draft", "draft" ], article.versions.map(&:status)
   end
+
+  test "an earlier version holding a full copy is loaded back as a new draft started from it" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    article.update!(title: "Fall lawn care")
+    article.publish(article.save_version(started_from: first))
+
+    draft = article.draft_from(first)
+
+    assert_equal [ "draft", { "title" => "Spring lawn care" }, 1 ], [ draft.status, draft.document, draft.started_from_number ]
+  end
 end
