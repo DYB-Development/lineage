@@ -5,6 +5,7 @@ class CreateLineageVersions < ActiveRecord::Migration[8.1]
       t.integer :number, null: false
       t.integer :started_from_number
       t.json :document, null: false, default: {}
+      t.string :status, null: false, default: "draft"
       t.timestamps
     end
     add_index :lineage_versions, [ :record_type, :record_id, :number ], unique: true

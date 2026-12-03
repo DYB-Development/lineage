@@ -35,4 +35,10 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal({ "title" => "Spring lawn care" }, version.reload.document)
   end
+
+  test "a version starts as a draft" do
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_predicate article.save_version, :draft?
+  end
 end
