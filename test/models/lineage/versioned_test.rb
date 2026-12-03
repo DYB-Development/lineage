@@ -50,4 +50,14 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_predicate version.reload, :live?
   end
+
+  test "publishing a version makes the version that was live superseded" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+
+    article.publish(article.save_version(started_from: first))
+
+    assert_predicate first.reload, :superseded?
+  end
 end

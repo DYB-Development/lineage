@@ -10,6 +10,13 @@ module Lineage
       versions.create!(number: versions.maximum(:number).to_i + 1, started_from_number: started_from&.number, document: version_document)
     end
 
-    def publish(version) = version.live!
+    def live_version = versions.find_by(status: :live)
+
+    def publish(version)
+      transaction do
+        live_version&.superseded!
+        version.live!
+      end
+    end
   end
 end
