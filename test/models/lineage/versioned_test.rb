@@ -229,4 +229,10 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal "Version 1 points at Author #{author.id}, which no longer exists, so remove it from the draft first", error.message
   end
+
+  test "a version stores the shape its record type's documents have when it is saved" do
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_equal 2, article.save_version.shape
+  end
 end
