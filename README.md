@@ -29,20 +29,33 @@ Lineage.current_account = -> { Current.account }
 class Article < ApplicationRecord
   include Lineage::Versioned
 
-  versioned drafts: :many, holds: :full_copy
+  versioned drafts: :many, holds: :full_copy, shape: 2
 
-  def version_document = { "title" => title }
+  def version_document = { "title" => title, "author_id" => author_id }
 
-  def write_back(document)
-    update!(title: document.fetch("title"))
+  def version_references(document) = { Author => [ document["author_id"] ].compact }
+
+  def upgrade_document(document, from:)
+    from == 1 ? document.except("headline").merge("title" => document["headline"]) : document
+  end
+
+  def write_back(changes)
+    update!(changes)
   end
 end
 ```
 
 - `version_document` is the copy of the record a version keeps.
-- `write_back` writes a published version into the record. It runs inside the
-  same transaction as the status change, so a write-back that raises leaves the
-  live version live.
+- `write_back` writes a published version into the record. It is handed only
+  the keys whose values differ from `version_document`, and it is not called
+  at all when nothing differs. It runs inside the same transaction as the
+  status change, so a write-back that raises leaves the live version live.
+- `version_references` names the records a version points at, by model and
+  id. Publishing is refused while any of them no longer exists, and
+  `missing_references(version)` lists them so the draft can be fixed.
+- `shape:` is the shape of the record type's documents. Raise it when the
+  document's fields change, and supply `upgrade_document`, which is called once
+  for each older shape when a version saved in it is read.
 - `drafts:` is `:many` to keep several drafts open side by side, or `:one` to
   refuse a second draft while one is open.
 - `holds:` is `:full_copy` when a version holds the whole record, so it can be
@@ -59,6 +72,11 @@ article.versions                    # this account's versions, oldest first
 article.draft_from(earlier_version) # a new draft holding an earlier full copy
 Lineage::Version.find_by_public_code!(code)
 ```
+
+Publishing is refused with `Lineage::StaleDraft` when the draft started from
+an older version than the live one, and with `Lineage::MissingReferences` when
+a record it points at is gone. `draft_from` starts the new draft from the live
+version, so a reverted draft can be published.
 
 A version's number, record and starting version never change. A draft's
 contents can change until it is published, and any other version refuses a

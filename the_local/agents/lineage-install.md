@@ -2,7 +2,7 @@
 name: lineage-install
 description: Use to hook lineage into a project — copying in its versions table with `bin/rails lineage:install:migrations`, and telling lineage which account is current with `Lineage.current_account=`.
 tools: Bash, Read, Edit
-scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies, and loading an earlier full copy back as a draft
+scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
 
 This local follows the steps below exactly, in order, and invents none. Where a
@@ -42,6 +42,8 @@ record type.
    - `number` — integer, required, unique per record.
    - `started_from_number` — integer.
    - `document` — json, required, default `{}`.
+   - `shape` — integer, required, default `1`: the shape the document was
+     saved in.
    - `status` — string, required, default `"draft"`.
    - timestamps.
 
@@ -68,9 +70,9 @@ record type.
 
 ## Conventions
 
-- After step 3, `db/schema.rb` has a `lineage_versions` table with a unique
-  index on `record_type`, `record_id` and `number`, and a unique index on
-  `public_code`.
+- After step 3, `db/schema.rb` has a `lineage_versions` table with a `shape`
+  column, a unique index on `record_type`, `record_id` and `number`, and a
+  unique index on `public_code`.
 - The lambda is called each time a version is saved or looked up, so it must
   return the account for the current request or job at that moment, not one
   captured when the app boots.
@@ -81,5 +83,6 @@ record type.
 - After updating the gem, run `bin/rails lineage:install:migrations` again. It
   copies only migrations the host does not have yet, then run
   `bin/rails db:migrate`.
-- Giving a record type versions, and saving, publishing or finding versions, is
-  out of scope here. That belongs to lineage-develop.
+- Giving a record type versions, publishing, document shapes and upgrades,
+  references to other records, and saving or finding versions are out of scope
+  here. They belong to lineage-develop.
