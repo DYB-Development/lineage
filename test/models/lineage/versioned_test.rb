@@ -17,4 +17,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal 2, second.number
   end
+
+  test "a version records the version it started from" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+
+    second = article.save_version(started_from: first)
+
+    assert_equal 1, second.started_from_number
+  end
 end

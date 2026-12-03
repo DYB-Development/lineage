@@ -3,6 +3,7 @@ class CreateLineageVersions < ActiveRecord::Migration[8.1]
     create_table :lineage_versions do |t|
       t.references :record, polymorphic: true, null: false
       t.integer :number, null: false
+      t.integer :started_from_number
       t.timestamps
     end
     add_index :lineage_versions, [ :record_type, :record_id, :number ], unique: true

@@ -21,6 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_224125) do
     t.string "record_type", null: false
     t.integer "record_id", null: false
     t.integer "number", null: false
+    t.integer "started_from_number"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["record_type", "record_id", "number"], name: "index_lineage_versions_on_record_type_and_record_id_and_number", unique: true
