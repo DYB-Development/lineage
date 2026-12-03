@@ -149,4 +149,12 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal [ "draft", { "title" => "Spring lawn care" }, 1 ], [ draft.status, draft.document, draft.started_from_number ]
   end
+
+  test "a record type whose versions hold only changes refuses to load one back as a draft" do
+    guide = Guide.create!(title: "Mowing")
+    first = guide.save_version
+    guide.publish(first)
+
+    assert_raises(Lineage::NotAFullCopy) { guide.draft_from(first) }
+  end
 end

@@ -5,15 +5,23 @@ module Lineage
     included do
       has_many :versions, -> { order(:id) }, class_name: "Lineage::Version", as: :record, dependent: :destroy
       class_attribute :lineage_drafts, default: :many
+      class_attribute :lineage_holds, default: :full_copy
     end
 
     class_methods do
-      def versioned(drafts: :many) = self.lineage_drafts = drafts
+      def versioned(drafts: :many, holds: :full_copy)
+        self.lineage_drafts = drafts
+        self.lineage_holds = holds
+      end
     end
 
     def save_version(started_from: nil) = new_draft(version_document, started_from)
 
-    def draft_from(version) = new_draft(version.document, version)
+    def draft_from(version)
+      raise Lineage::NotAFullCopy, "Version #{version.number} holds only changes, so it cannot be loaded back as a draft" unless lineage_holds == :full_copy
+
+      new_draft(version.document, version)
+    end
 
     def open_draft = versions.find_by(status: :draft)
 
