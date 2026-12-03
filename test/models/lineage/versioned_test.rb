@@ -8,4 +8,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal [ version ], article.versions.to_a
   end
+
+  test "each version saved of a record takes the next number" do
+    article = Article.create!(title: "Spring lawn care")
+
+    article.save_version
+    second = article.save_version
+
+    assert_equal 2, second.number
+  end
 end
