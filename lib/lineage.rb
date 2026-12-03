@@ -9,4 +9,5 @@ module Lineage
   class DraftOpen < StandardError; end
   class NotAFullCopy < StandardError; end
   class StaleDraft < StandardError; end
+  class MissingReferences < StandardError; end
 end

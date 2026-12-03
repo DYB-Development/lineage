@@ -38,6 +38,7 @@ module Lineage
     def publish(version)
       raise Lineage::OutOfService, "Version #{version.number} is #{version.status}, so it cannot be published" if version.out_of_service?
       refuse_stale(version)
+      refuse_missing(version)
 
       transaction do
         write_back(version.document)
@@ -47,6 +48,13 @@ module Lineage
     end
 
     private
+
+    def refuse_missing(version)
+      missing = missing_references(version)
+      return if missing.empty?
+
+      raise Lineage::MissingReferences, "Version #{version.number} points at #{missing.to_sentence}, which no longer #{missing.one? ? "exists" : "exist"}, so remove #{missing.one? ? "it" : "them"} from the draft first"
+    end
 
     def refuse_stale(version)
       live = live_version

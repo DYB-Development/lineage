@@ -218,4 +218,15 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal [ "Author #{author.id}" ], article.missing_references(version)
   end
+
+  test "publishing is refused while a record the version points at is missing, naming it" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care", author_id: author.id)
+    version = article.save_version
+    author.destroy!
+
+    error = assert_raises(Lineage::MissingReferences) { article.publish(version) }
+
+    assert_equal "Version 1 points at Author #{author.id}, which no longer exists, so remove it from the draft first", error.message
+  end
 end
