@@ -1,3 +1,4 @@
+require "public_code"
 require "lineage/version"
 require "lineage/engine"
 

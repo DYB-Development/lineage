@@ -167,4 +167,10 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
   ensure
     Lineage.current_account = -> { nil }
   end
+
+  test "a version is found by its public code" do
+    version = Article.create!(title: "Spring lawn care").save_version
+
+    assert_equal version, Lineage::Version.find_by_public_code!(version.to_param)
+  end
 end

@@ -2,6 +2,8 @@ module Lineage
   class Version < ActiveRecord::Base
     self.table_name = "lineage_versions"
 
+    has_public_code
+
     belongs_to :record, polymorphic: true
     belongs_to :account, polymorphic: true, optional: true
 
