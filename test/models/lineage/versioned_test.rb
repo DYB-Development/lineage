@@ -255,4 +255,14 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal({ "author_id" => author.id }, article.written_back)
   end
+
+  test "publishing a version that matches the record changes nothing in the record" do
+    article = Article.create!(title: "Spring lawn care")
+    article.update_columns(updated_at: 1.day.ago)
+    unchanged = article.reload.updated_at
+
+    article.publish(article.save_version)
+
+    assert_equal [ unchanged, nil ], [ article.reload.updated_at, article.written_back ]
+  end
 end
