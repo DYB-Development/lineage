@@ -4,6 +4,10 @@ module Lineage
 
     has_public_code
 
+    def self.find_by_public_code!(code) = in_current_account.find_by!(public_code: code)
+
+    def self.in_current_account = where(account: Lineage.current_account.call)
+
     belongs_to :record, polymorphic: true
     belongs_to :account, polymorphic: true, optional: true
 

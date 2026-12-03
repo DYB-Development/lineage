@@ -173,4 +173,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal version, Lineage::Version.find_by_public_code!(version.to_param)
   end
+
+  test "a version of another account is not found by its public code" do
+    other = Account.create!(name: "Blue Ridge")
+    Lineage.current_account = -> { other }
+    version = Article.create!(title: "Spring lawn care").save_version
+    mine = Account.create!(name: "Green Acres")
+    Lineage.current_account = -> { mine }
+
+    assert_raises(ActiveRecord::RecordNotFound) { Lineage::Version.find_by_public_code!(version.to_param) }
+  ensure
+    Lineage.current_account = -> { nil }
+  end
 end
