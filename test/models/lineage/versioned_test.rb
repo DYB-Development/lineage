@@ -60,4 +60,14 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_predicate first.reload, :superseded?
   end
+
+  test "publishing a version writes it back into the record through the record type's write-back" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    article.update!(title: "Fall lawn care")
+
+    article.publish(version)
+
+    assert_equal "Spring lawn care", article.reload.title
+  end
 end

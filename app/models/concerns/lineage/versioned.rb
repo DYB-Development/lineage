@@ -14,6 +14,7 @@ module Lineage
 
     def publish(version)
       transaction do
+        write_back(version.document)
         live_version&.superseded!
         version.live!
       end
