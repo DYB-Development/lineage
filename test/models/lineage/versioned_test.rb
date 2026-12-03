@@ -82,4 +82,20 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal [ "live", "draft" ], [ first.reload.status, blank.reload.status ]
   end
+
+  test "a retired version cannot be published" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.retired!
+
+    assert_raises(Lineage::OutOfService) { article.publish(version) }
+  end
+
+  test "a withdrawn version cannot be published" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.withdrawn!
+
+    assert_raises(Lineage::OutOfService) { article.publish(version) }
+  end
 end

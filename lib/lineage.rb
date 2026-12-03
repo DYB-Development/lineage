@@ -2,5 +2,5 @@ require "lineage/version"
 require "lineage/engine"
 
 module Lineage
-  # Your code goes here...
+  class OutOfService < StandardError; end
 end

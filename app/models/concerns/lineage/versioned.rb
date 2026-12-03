@@ -13,6 +13,8 @@ module Lineage
     def live_version = versions.find_by(status: :live)
 
     def publish(version)
+      raise Lineage::OutOfService, "Version #{version.number} is #{version.status}, so it cannot be published" if version.out_of_service?
+
       transaction do
         write_back(version.document)
         live_version&.superseded!
