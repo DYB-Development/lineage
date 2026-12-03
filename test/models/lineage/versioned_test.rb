@@ -77,6 +77,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     article.publish(first)
     article.update!(title: "")
     blank = article.save_version(started_from: first)
+    article.update!(title: "Spring lawn care")
 
     assert_raises(ActiveRecord::RecordInvalid) { article.publish(blank) }
 
@@ -242,5 +243,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     version.update_columns(shape: 1, document: { "headline" => "Spring lawn care" })
 
     assert_equal({ "title" => "Spring lawn care" }, Lineage::Version.find(version.id).current_document)
+  end
+
+  test "publishing hands the write-back only what differs from the record" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+    draft.update!(document: draft.document.merge("author_id" => author.id))
+
+    article.publish(draft)
+
+    assert_equal({ "author_id" => author.id }, article.written_back)
   end
 end

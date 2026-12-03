@@ -43,13 +43,19 @@ module Lineage
       refuse_missing(version)
 
       transaction do
-        write_back(version.current_document)
+        changes = differences(version.current_document)
+        write_back(changes) if changes.any?
         live_version&.superseded!
         version.live!
       end
     end
 
     private
+
+    def differences(document)
+      current = version_document
+      document.reject { |key, value| current[key] == value }
+    end
 
     def refuse_missing(version)
       missing = missing_references(version)

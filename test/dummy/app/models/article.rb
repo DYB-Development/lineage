@@ -13,8 +13,11 @@ class Article < ApplicationRecord
     from == 1 ? document.except("headline").merge("title" => document["headline"]) : document
   end
 
-  def write_back(document)
-    self.title = document.fetch("title")
+  attr_reader :written_back
+
+  def write_back(changes)
+    @written_back = changes
+    assign_attributes(changes)
     save!(context: :write_back)
   end
 end
