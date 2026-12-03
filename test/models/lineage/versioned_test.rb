@@ -70,4 +70,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal "Spring lawn care", article.reload.title
   end
+
+  test "a write-back that fails leaves the version that was live still live" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    article.update!(title: "")
+    blank = article.save_version(started_from: first)
+
+    assert_raises(ActiveRecord::RecordInvalid) { article.publish(blank) }
+
+    assert_equal [ "live", "draft" ], [ first.reload.status, blank.reload.status ]
+  end
 end
