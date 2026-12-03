@@ -41,4 +41,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_predicate article.save_version, :draft?
   end
+
+  test "publishing a version makes it live" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+
+    article.publish(version)
+
+    assert_predicate version.reload, :live?
+  end
 end
