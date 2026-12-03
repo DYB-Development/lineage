@@ -9,6 +9,10 @@ class Article < ApplicationRecord
 
   def version_references(document) = { Author => [ document["author_id"] ].compact }
 
+  def upgrade_document(document, from:)
+    from == 1 ? document.except("headline").merge("title" => document["headline"]) : document
+  end
+
   def write_back(document)
     self.title = document.fetch("title")
     save!(context: :write_back)

@@ -235,4 +235,12 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal 2, article.save_version.shape
   end
+
+  test "a version saved in an older shape is read in the current shape through the record type's upgrade step" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.update_columns(shape: 1, document: { "headline" => "Spring lawn care" })
+
+    assert_equal({ "title" => "Spring lawn care" }, Lineage::Version.find(version.id).current_document)
+  end
 end

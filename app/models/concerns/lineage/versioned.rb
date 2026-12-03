@@ -22,11 +22,11 @@ module Lineage
     def draft_from(version)
       raise Lineage::NotAFullCopy, "Version #{version.number} holds only changes, so it cannot be loaded back as a draft" unless lineage_holds == :full_copy
 
-      new_draft(version.document, live_version)
+      new_draft(version.current_document, live_version)
     end
 
     def missing_references(version)
-      version_references(version.document).flat_map do |model, ids|
+      version_references(version.current_document).flat_map do |model, ids|
         (ids.uniq - model.where(id: ids).pluck(:id)).map { |id| "#{model.model_name.human} #{id}" }
       end
     end
@@ -43,7 +43,7 @@ module Lineage
       refuse_missing(version)
 
       transaction do
-        write_back(version.document)
+        write_back(version.current_document)
         live_version&.superseded!
         version.live!
       end
