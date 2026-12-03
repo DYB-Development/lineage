@@ -185,4 +185,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
   ensure
     Lineage.current_account = -> { nil }
   end
+
+  test "a record's versions leave out versions saved under another account" do
+    article = Article.create!(title: "Spring lawn care")
+    other = Account.create!(name: "Blue Ridge")
+    Lineage.current_account = -> { other }
+    article.save_version
+    Lineage.current_account = -> { Account.create!(name: "Green Acres") }
+
+    assert_empty article.versions.reload
+  ensure
+    Lineage.current_account = -> { nil }
+  end
 end

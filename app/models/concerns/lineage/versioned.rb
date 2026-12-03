@@ -3,7 +3,7 @@ module Lineage
     extend ActiveSupport::Concern
 
     included do
-      has_many :versions, -> { order(:id) }, class_name: "Lineage::Version", as: :record, dependent: :destroy
+      has_many :versions, -> { in_current_account.order(:id) }, class_name: "Lineage::Version", as: :record, dependent: :destroy
       class_attribute :lineage_drafts, default: :many
       class_attribute :lineage_holds, default: :full_copy
     end
@@ -42,7 +42,7 @@ module Lineage
     def new_draft(document, started_from)
       raise Lineage::DraftOpen, "Version #{open_draft.number} is still a draft, so publish or remove it first" if lineage_drafts == :one && open_draft
 
-      versions.create!(account: Lineage.current_account.call, number: versions.maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document)
+      versions.create!(account: Lineage.current_account.call, number: Lineage::Version.where(record: self).maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document)
     end
   end
 end
