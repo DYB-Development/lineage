@@ -106,4 +106,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_raises(ActiveRecord::ReadOnlyRecord) { version.reload.update!(document: { "title" => "Fall lawn care" }) }
   end
+
+  test "a draft's contents can change until it is published" do
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+
+    draft.update!(document: { "title" => "Fall lawn care" })
+
+    assert_equal({ "title" => "Fall lawn care" }, draft.reload.document)
+  end
 end
