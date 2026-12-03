@@ -3,6 +3,7 @@ module Lineage
     self.table_name = "lineage_versions"
 
     belongs_to :record, polymorphic: true
+    belongs_to :account, polymorphic: true, optional: true
 
     enum :status, { draft: "draft", live: "live", superseded: "superseded", retired: "retired", withdrawn: "withdrawn" }
 

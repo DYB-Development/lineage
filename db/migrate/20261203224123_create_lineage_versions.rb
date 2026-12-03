@@ -2,6 +2,7 @@ class CreateLineageVersions < ActiveRecord::Migration[8.1]
   def change
     create_table :lineage_versions do |t|
       t.references :record, polymorphic: true, null: false
+      t.references :account, polymorphic: true
       t.integer :number, null: false
       t.integer :started_from_number
       t.json :document, null: false, default: {}

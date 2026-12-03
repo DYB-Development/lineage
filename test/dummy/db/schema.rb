@@ -10,7 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_224744) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_224901) do
+  create_table "accounts", force: :cascade do |t|
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "articles", force: :cascade do |t|
     t.string "title"
     t.datetime "created_at", null: false
@@ -26,12 +32,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_224744) do
   create_table "lineage_versions", force: :cascade do |t|
     t.string "record_type", null: false
     t.integer "record_id", null: false
+    t.string "account_type"
+    t.integer "account_id"
     t.integer "number", null: false
     t.integer "started_from_number"
     t.json "document", default: {}, null: false
     t.string "status", default: "draft", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_type", "account_id"], name: "index_lineage_versions_on_account"
     t.index ["record_type", "record_id", "number"], name: "index_lineage_versions_on_record_type_and_record_id_and_number", unique: true
     t.index ["record_type", "record_id"], name: "index_lineage_versions_on_record"
   end

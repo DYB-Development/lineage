@@ -157,4 +157,14 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_raises(Lineage::NotAFullCopy) { guide.draft_from(first) }
   end
+
+  test "a version belongs to the account that is current when it is saved" do
+    account = Account.create!(name: "Green Acres")
+    Lineage.current_account = -> { account }
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_equal account, article.save_version.account
+  ensure
+    Lineage.current_account = -> { nil }
+  end
 end
