@@ -23,6 +23,14 @@ module Lineage
       new_draft(version.document, live_version)
     end
 
+    def missing_references(version)
+      version_references(version.document).flat_map do |model, ids|
+        (ids.uniq - model.where(id: ids).pluck(:id)).map { |id| "#{model.model_name.human} #{id}" }
+      end
+    end
+
+    def version_references(_document) = {}
+
     def open_draft = versions.find_by(status: :draft)
 
     def live_version = versions.find_by(status: :live)

@@ -209,4 +209,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal "Version 2 started from version 1, but version 3 is live, so load version 3 into a new draft first", error.message
   end
+
+  test "a version lists each record it points at that no longer exists" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care", author_id: author.id)
+    version = article.save_version
+    author.destroy!
+
+    assert_equal [ "Author #{author.id}" ], article.missing_references(version)
+  end
 end
