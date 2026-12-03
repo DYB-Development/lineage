@@ -129,4 +129,12 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_raises(Lineage::DraftOpen) { guide.save_version }
   end
+
+  test "a record type that allows several drafts keeps them open side by side" do
+    article = Article.create!(title: "Spring lawn care")
+
+    2.times { article.save_version }
+
+    assert_equal [ "draft", "draft" ], article.versions.map(&:status)
+  end
 end
