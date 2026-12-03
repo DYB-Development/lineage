@@ -26,4 +26,13 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_equal 1, second.started_from_number
   end
+
+  test "a version keeps the record's contents as they were when it was saved" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+
+    article.update!(title: "Fall lawn care")
+
+    assert_equal({ "title" => "Spring lawn care" }, version.reload.document)
+  end
 end
