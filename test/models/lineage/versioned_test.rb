@@ -197,4 +197,16 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
   ensure
     Lineage.current_account = -> { nil }
   end
+
+  test "publishing a draft that started from an older version than the live one is refused, naming both" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    stale = article.save_version(started_from: first)
+    article.publish(article.save_version(started_from: first))
+
+    error = assert_raises(Lineage::StaleDraft) { article.publish(stale) }
+
+    assert_equal "Version 2 started from version 1, but version 3 is live, so load version 3 into a new draft first", error.message
+  end
 end

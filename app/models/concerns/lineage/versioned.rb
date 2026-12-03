@@ -29,6 +29,7 @@ module Lineage
 
     def publish(version)
       raise Lineage::OutOfService, "Version #{version.number} is #{version.status}, so it cannot be published" if version.out_of_service?
+      refuse_stale(version)
 
       transaction do
         write_back(version.document)
@@ -38,6 +39,13 @@ module Lineage
     end
 
     private
+
+    def refuse_stale(version)
+      live = live_version
+      return if live.nil? || live == version || version.started_from_number == live.number
+
+      raise Lineage::StaleDraft, "Version #{version.number} started from version #{version.started_from_number}, but version #{live.number} is live, so load version #{live.number} into a new draft first"
+    end
 
     def new_draft(document, started_from)
       raise Lineage::DraftOpen, "Version #{open_draft.number} is still a draft, so publish or remove it first" if lineage_drafts == :one && open_draft
