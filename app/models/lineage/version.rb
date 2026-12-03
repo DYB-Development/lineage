@@ -6,6 +6,12 @@ module Lineage
 
     enum :status, { draft: "draft", live: "live", superseded: "superseded", retired: "retired", withdrawn: "withdrawn" }
 
+    before_update { raise ActiveRecord::ReadOnlyRecord, "Version #{number} is #{status_in_database}, so its contents cannot change" if document_changed? && !draft_in_database? }
+
     def out_of_service? = retired? || withdrawn?
+
+    private
+
+    def draft_in_database? = status_in_database == "draft"
   end
 end

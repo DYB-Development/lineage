@@ -98,4 +98,12 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     assert_raises(Lineage::OutOfService) { article.publish(version) }
   end
+
+  test "a published version refuses a change to its contents" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    article.publish(version)
+
+    assert_raises(ActiveRecord::ReadOnlyRecord) { version.reload.update!(document: { "title" => "Fall lawn care" }) }
+  end
 end
