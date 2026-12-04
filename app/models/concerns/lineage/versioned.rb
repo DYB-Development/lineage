@@ -7,13 +7,15 @@ module Lineage
       class_attribute :lineage_drafts, default: :many
       class_attribute :lineage_holds, default: :full_copy
       class_attribute :lineage_shape, default: 1
+      class_attribute :lineage_stale_drafts, default: :refused
     end
 
     class_methods do
-      def versioned(drafts: :many, holds: :full_copy, shape: 1)
+      def versioned(drafts: :many, holds: :full_copy, shape: 1, stale_drafts: :refused)
         self.lineage_drafts = drafts
         self.lineage_holds = holds
         self.lineage_shape = shape
+        self.lineage_stale_drafts = stale_drafts
       end
     end
 
@@ -66,7 +68,7 @@ module Lineage
 
     def refuse_stale(version)
       live = live_version
-      return if live.nil? || live == version || version.started_from_number == live.number
+      return if lineage_stale_drafts == :allowed || live.nil? || live == version || version.started_from_number == live.number
 
       raise Lineage::StaleDraft, "Version #{version.number} started from version #{version.started_from_number}, but version #{live.number} is live, so load version #{live.number} into a new draft first"
     end
