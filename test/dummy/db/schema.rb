@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_234908) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_205758) do
   create_table "accounts", force: :cascade do |t|
     t.string "name"
     t.datetime "created_at", null: false
@@ -53,5 +53,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_234908) do
     t.index ["public_code"], name: "index_lineage_versions_on_public_code", unique: true
     t.index ["record_type", "record_id", "number"], name: "index_lineage_versions_on_record_type_and_record_id_and_number", unique: true
     t.index ["record_type", "record_id"], name: "index_lineage_versions_on_record"
+  end
+
+  create_table "recipes", force: :cascade do |t|
+    t.string "title"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 end

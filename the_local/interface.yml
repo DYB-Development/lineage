@@ -1,7 +1,7 @@
 scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 
 install:
-  - bin/rails lineage:install:migrations
+  - bin/rails lineage_engine:install:migrations
   - Lineage.current_account=
 
 develop:

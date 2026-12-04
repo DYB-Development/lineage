@@ -211,6 +211,18 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_equal "Version 2 started from version 1, but version 3 is live, so load version 3 into a new draft first", error.message
   end
 
+  test "a record type that allows stale drafts publishes one that started from an older version than the live one" do
+    recipe = Recipe.create!(title: "Lemon bars")
+    first = recipe.save_version
+    recipe.publish(first)
+    stale = recipe.save_version(started_from: first)
+    recipe.publish(recipe.save_version(started_from: first))
+
+    recipe.publish(stale)
+
+    assert_equal stale, recipe.live_version
+  end
+
   test "a version lists each record it points at that no longer exists" do
     author = Author.create!(name: "Dana")
     article = Article.create!(title: "Spring lawn care", author_id: author.id)
