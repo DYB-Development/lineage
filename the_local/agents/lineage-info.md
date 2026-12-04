@@ -19,8 +19,10 @@ The host app decides what a copy holds and how it is written back, so lineage
 works with any record type without knowing its columns.
 
 Publishing is refused in three cases: the version is retired or withdrawn, the
-draft started from a version older than the one now live, or the draft points
-at a record that has since been deleted. When a record type's fields change,
+draft started from a version other than the one now live, or the draft points
+at a record that has since been deleted. The second case applies only to a
+record type that refuses stale drafts, which is the default, and a record type
+can allow them instead. When a record type's fields change,
 versions saved under the old fields are still read, converted to the current
 fields by a step the host app supplies.
 
@@ -67,8 +69,10 @@ lineage declares nothing for this local. Its surface belongs to the other two:
   or withdrawn version keeps the document it had.
 - **Started from** — the version a draft was made from, recorded by number.
 - **Stale draft** — a draft that started from a version other than the one now
-  live. It cannot be published until the live version is loaded into a new
-  draft.
+  live. A record type either refuses stale drafts, the default, or allows them.
+  Where they are refused, a stale draft cannot be published until the live
+  version is loaded into a new draft. Where they are allowed, it is published
+  like any other draft.
 - **References** — the records a document points at, named by model and id.
   A version whose references include a deleted record cannot be published, and
   lineage can list which ones are missing.

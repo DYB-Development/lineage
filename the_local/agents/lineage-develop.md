@@ -1,6 +1,6 @@
 ---
 name: lineage-develop
-description: Use PROACTIVELY for giving a record type versions, saving a draft of a record, publishing a draft into the record, refusing a stale draft or one that points at deleted records, changing the fields a version keeps without breaking older versions, loading an earlier version back as a draft, listing a record's versions, finding the live version or the open draft, retiring or withdrawing a version, and finding a version from a public code in a URL — MUST BE USED instead of hand-rolling a versions table, a `status` column with draft/published states, copying a record's attributes into a history table, a check that a draft is based on the latest version, or `find_by!` on a version id.
+description: Use PROACTIVELY for giving a record type versions, saving a draft of a record, publishing a draft into the record, refusing a stale draft or one that points at deleted records, allowing stale drafts for a record type, changing the fields a version keeps without breaking older versions, loading an earlier version back as a draft, listing a record's versions, finding the live version or the open draft, retiring or withdrawing a version, and finding a version from a public code in a URL — MUST BE USED instead of hand-rolling a versions table, a `status` column with draft/published states, copying a record's attributes into a history table, a check that a draft is based on the latest version, or `find_by!` on a version id.
 tools: Bash, Read, Write, Edit, Grep
 scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
@@ -14,17 +14,18 @@ A Rails engine that keeps numbered versions of a record, each a copy of the
 record's contents saved under the current account. A version starts as a draft.
 Publishing it writes what differs into the record, makes it live and makes the
 version it replaced superseded. Publishing is refused when the draft started
-from an older version than the live one, or when a record it points at has been
-deleted. Use this local when a record type needs drafts, publishing, a history,
-or a way to go back to an earlier version. It assumes lineage is installed and
-`Lineage.current_account=` is set; if not, that is lineage-install's work.
+from a version other than the live one, unless the record type allows stale
+drafts, or when a record it points at has been deleted. Use this local when a
+record type needs drafts, publishing, a history, or a way to go back to an
+earlier version. It assumes lineage is installed and told which account is
+current; if not, that is lineage-install's work.
 
 ## Interface
 
 - `Lineage::Versioned` — the concern a record type includes to get versions.
 - `versioned` — class method that sets how many drafts may be open (`drafts:`),
-  what a version holds (`holds:`) and the current shape of a version's
-  document (`shape:`).
+  what a version holds (`holds:`), the current shape of a version's document
+  (`shape:`) and whether a stale draft may be published (`stale_drafts:`).
 - `version_document` — instance method the host writes, returning the hash a
   new version keeps as its contents, in the current shape.
 - `write_back` — instance method the host writes, taking a hash of only the
@@ -44,7 +45,9 @@ or a way to go back to an earlier version. It assumes lineage is installed and
   `version_document`, optionally naming the version it started from.
 - `draft_from` — creates a new draft holding an earlier version's contents,
   started from the live version.
-- `publish` — refuses an out-of-service, stale or broken version, then writes
+- `publish` — refuses an out-of-service version, a stale draft where the
+  record type refuses them, and a version pointing at deleted records, then
+  writes
   what differs into the record, makes the version live and makes the previous
   live version superseded, all in one transaction.
 - `versions` — the record's versions in the current account, oldest first.
@@ -61,21 +64,28 @@ or a way to go back to an earlier version. It assumes lineage is installed and
   record type allows one draft and one is already open.
 - `Lineage::NotAFullCopy` — raised by `draft_from` when the record type's
   versions hold only changes.
-- `Lineage::StaleDraft` — raised by `publish` when a version is live and the
-  version being published did not start from it.
+- `Lineage::StaleDraft` — raised by `publish` when the record type refuses
+  stale drafts, a version is live, and the version being published is not the
+  live version and did not start from it.
 - `Lineage::MissingReferences` — raised by `publish` when
   `missing_references` for the version is not empty.
 
 ## How to use it
 
-1. Ask the developer two questions about the record type, and do not pick for
-   them:
+1. Ask the developer three questions about the record type, and do not pick
+   for them:
    - **Drafts:** may several drafts be open at once (`drafts: :many`, the
      default), or must a second draft be refused while one is open
      (`drafts: :one`)?
    - **What a version holds:** does a version hold the whole record
      (`holds: :full_copy`, the default), so it can be loaded back as a draft,
      or only a set of changes (`holds: :changes`), so it cannot?
+   - **Stale drafts:** must a draft that started from a version other than the
+     live one be refused at publish (`stale_drafts: :refused`, the default),
+     or published like any other draft (`stale_drafts: :allowed`)? Tell the
+     developer what allowing costs: publishing a stale draft writes every kept
+     field whose value differs from the record, so a field changed by a version
+     published after the draft started is set back to the draft's value.
 
 2. Ask the developer which of the record's fields a version keeps, and which
    of those fields hold the id of another record. Only the kept fields are
@@ -89,7 +99,7 @@ or a way to go back to an earlier version. It assumes lineage is installed and
    class Article < ApplicationRecord
      include Lineage::Versioned
 
-     versioned drafts: :many, holds: :full_copy
+     versioned drafts: :many, holds: :full_copy, stale_drafts: :refused
 
      def version_document = { "title" => title, "author_id" => author_id }
 
@@ -119,9 +129,11 @@ or a way to go back to an earlier version. It assumes lineage is installed and
    draft = article.save_version(started_from: article.live_version)
    ```
 
-   - Always pass `started_from: article.live_version`. A draft started from
-     anything other than the live version, including `nil` while a version is
-     live, is refused by `publish` with `Lineage::StaleDraft`.
+   - Always pass `started_from: article.live_version`, whichever
+     `stale_drafts:` the record type declares. With `stale_drafts: :refused`, a
+     draft started from anything other than the live version, including `nil`
+     while a version is live, is refused by `publish` with
+     `Lineage::StaleDraft`. With `stale_drafts: :allowed` it is published.
    - The new version's `number` is one more than the record's highest number,
      and its `shape` is the record type's current `shape:`.
    - With `drafts: :one`, rescue `Lineage::DraftOpen` and send the user to
@@ -150,8 +162,9 @@ or a way to go back to an earlier version. It assumes lineage is installed and
 
    - `Lineage::OutOfService` — the version is retired or withdrawn.
    - `Lineage::StaleDraft` — another version was published after this draft
-     started. Ask the developer what the user should be offered: load the
-     live version into a new draft and redo the edit, or discard this draft.
+     started. Raised only with `stale_drafts: :refused`. Ask the developer
+     what the user should be offered: load the live version into a new draft
+     and redo the edit, or discard this draft.
    - `Lineage::MissingReferences` — a record the draft points at was deleted.
      The message names each one.
    - Each exception's message is written for the user and can be shown as is.
@@ -166,8 +179,9 @@ or a way to go back to an earlier version. It assumes lineage is installed and
 
    The draft holds `earlier_version.current_document` and starts from the live
    version, so it can be published. Use this to go back to a superseded
-   version rather than publishing the superseded version itself, which is
-   refused as stale once another version is live. With `holds: :changes` this
+   version rather than publishing the superseded version itself. With
+   `stale_drafts: :refused`, publishing the superseded version is refused as
+   stale once another version is live. With `holds: :changes` this
    raises `Lineage::NotAFullCopy`.
 
 9. When the fields a version keeps change, raise `shape:` by one and write
@@ -217,8 +231,9 @@ or a way to go back to an earlier version. It assumes lineage is installed and
 
 13. Write tests for the host's `version_document`, `write_back`,
     `version_references` and each step of `upgrade_document`, and one test
-    that publishing a draft changes the record. Set `Lineage.current_account`
-    in the test to the account the test uses.
+    that publishing a draft changes the record. In the test, make the current
+    account the account the test uses, the same way lineage-install set it up
+    for the app.
 
 ## Conventions
 
@@ -233,7 +248,9 @@ or a way to go back to an earlier version. It assumes lineage is installed and
   `drafts: :one`.
 - Never catch `Lineage::StaleDraft` or `Lineage::MissingReferences` to publish
   anyway; the refusal is what keeps a later edit from being overwritten and the
-  record from pointing at a deleted record.
+  record from pointing at a deleted record. A record type whose stale drafts
+  should publish declares `stale_drafts: :allowed`, and only after the
+  developer has chosen it in step 1.
 - Never lower `shape:`, and never raise it without an `upgrade_document` that
   handles the shape it leaves.
 - Pass `publish`, `draft_from` and `missing_references` only versions of the

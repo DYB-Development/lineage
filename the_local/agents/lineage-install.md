@@ -1,6 +1,6 @@
 ---
 name: lineage-install
-description: Use to hook lineage into a project — copying in its versions table with `bin/rails lineage:install:migrations`, and telling lineage which account is current with `Lineage.current_account=`.
+description: Use to hook lineage into a project — copying in its versions table with `bin/rails lineage_engine:install:migrations`, and telling lineage which account is current with `Lineage.current_account=`.
 tools: Bash, Read, Edit
 scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
@@ -16,8 +16,8 @@ record type.
 
 ## Interface
 
-- `bin/rails lineage:install:migrations` — copies lineage's migration, which
-  creates the `lineage_versions` table, into the host's `db/migrate`.
+- `bin/rails lineage_engine:install:migrations` — copies lineage's migration,
+  which creates the `lineage_versions` table, into the host's `db/migrate`.
 - `Lineage.current_account=` — takes a callable that returns the current
   account, which every version is saved under and looked up within.
 
@@ -33,9 +33,10 @@ record type.
    table carries its public code column, so `public_code` needs no setup for
    lineage to work.
 
-2. Run `bin/rails lineage:install:migrations`. It writes one file,
-   `db/migrate/<timestamp>_create_lineage_versions.lineage.rb`, which creates
-   the `lineage_versions` table with:
+2. Run `bin/rails lineage_engine:install:migrations`. The task is named
+   `lineage_engine`, not `lineage`. It writes one file,
+   `db/migrate/<timestamp>_create_lineage_versions.lineage_engine.rb`, which
+   creates the `lineage_versions` table with:
    - `record` — polymorphic, required: the record the version belongs to.
    - `account` — polymorphic, optional: the account the version is saved under.
    - `public_code` — string, required, unique.
@@ -80,9 +81,9 @@ record type.
   found only while the lambda returns `nil` again. Make sure the attribute the
   lambda reads is set in background jobs and the console as well as in
   requests.
-- After updating the gem, run `bin/rails lineage:install:migrations` again. It
-  copies only migrations the host does not have yet, then run
+- After updating the gem, run `bin/rails lineage_engine:install:migrations`
+  again. It copies only migrations the host does not have yet. Then run
   `bin/rails db:migrate`.
-- Giving a record type versions, publishing, document shapes and upgrades,
-  references to other records, and saving or finding versions are out of scope
-  here. They belong to lineage-develop.
+- Giving a record type versions, publishing, allowing stale drafts, document
+  shapes and upgrades, references to other records, and saving or finding
+  versions are out of scope here. They belong to lineage-develop.
