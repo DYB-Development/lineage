@@ -60,6 +60,8 @@ end
   refuse a second draft while one is open.
 - `holds:` is `:full_copy` when a version holds the whole record, so it can be
   loaded back as a draft, or `:changes` when it holds only a set of changes.
+- `stale_drafts:` is `:refused` to refuse publishing a draft that started from
+  an older version than the live one, or `:allowed` to publish it anyway.
 
 ## Using versions
 
@@ -73,8 +75,9 @@ article.draft_from(earlier_version) # a new draft holding an earlier full copy
 Lineage::Version.find_by_public_code!(code)
 ```
 
-Publishing is refused with `Lineage::StaleDraft` when the draft started from
-an older version than the live one, and with `Lineage::MissingReferences` when
+Unless the record type allows stale drafts, publishing is refused with
+`Lineage::StaleDraft` when the draft started from an older version than the
+live one. Publishing is refused with `Lineage::MissingReferences` when
 a record it points at is gone. `draft_from` starts the new draft from the live
 version, so a reverted draft can be published.
 
