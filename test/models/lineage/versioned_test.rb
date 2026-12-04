@@ -77,6 +77,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     article.publish(first)
     article.update!(title: "")
     blank = article.save_version(started_from: first)
+    article.update!(title: "Spring lawn care")
 
     assert_raises(ActiveRecord::RecordInvalid) { article.publish(blank) }
 
@@ -138,7 +139,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_equal [ "draft", "draft" ], article.versions.map(&:status)
   end
 
-  test "an earlier version holding a full copy is loaded back as a new draft started from it" do
+  test "an earlier version holding a full copy is loaded back as a new draft started from the live version" do
     article = Article.create!(title: "Spring lawn care")
     first = article.save_version
     article.publish(first)
@@ -147,7 +148,7 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
 
     draft = article.draft_from(first)
 
-    assert_equal [ "draft", { "title" => "Spring lawn care" }, 1 ], [ draft.status, draft.document, draft.started_from_number ]
+    assert_equal [ "draft", { "title" => "Spring lawn care" }, 2 ], [ draft.status, draft.document, draft.started_from_number ]
   end
 
   test "a record type whose versions hold only changes refuses to load one back as a draft" do
@@ -196,5 +197,72 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_empty article.versions.reload
   ensure
     Lineage.current_account = -> { nil }
+  end
+
+  test "publishing a draft that started from an older version than the live one is refused, naming both" do
+    article = Article.create!(title: "Spring lawn care")
+    first = article.save_version
+    article.publish(first)
+    stale = article.save_version(started_from: first)
+    article.publish(article.save_version(started_from: first))
+
+    error = assert_raises(Lineage::StaleDraft) { article.publish(stale) }
+
+    assert_equal "Version 2 started from version 1, but version 3 is live, so load version 3 into a new draft first", error.message
+  end
+
+  test "a version lists each record it points at that no longer exists" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care", author_id: author.id)
+    version = article.save_version
+    author.destroy!
+
+    assert_equal [ "Author #{author.id}" ], article.missing_references(version)
+  end
+
+  test "publishing is refused while a record the version points at is missing, naming it" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care", author_id: author.id)
+    version = article.save_version
+    author.destroy!
+
+    error = assert_raises(Lineage::MissingReferences) { article.publish(version) }
+
+    assert_equal "Version 1 points at Author #{author.id}, which no longer exists, so remove it from the draft first", error.message
+  end
+
+  test "a version stores the shape its record type's documents have when it is saved" do
+    article = Article.create!(title: "Spring lawn care")
+
+    assert_equal 2, article.save_version.shape
+  end
+
+  test "a version saved in an older shape is read in the current shape through the record type's upgrade step" do
+    article = Article.create!(title: "Spring lawn care")
+    version = article.save_version
+    version.update_columns(shape: 1, document: { "headline" => "Spring lawn care" })
+
+    assert_equal({ "title" => "Spring lawn care" }, Lineage::Version.find(version.id).current_document)
+  end
+
+  test "publishing hands the write-back only what differs from the record" do
+    author = Author.create!(name: "Dana")
+    article = Article.create!(title: "Spring lawn care")
+    draft = article.save_version
+    draft.update!(document: draft.document.merge("author_id" => author.id))
+
+    article.publish(draft)
+
+    assert_equal({ "author_id" => author.id }, article.written_back)
+  end
+
+  test "publishing a version that matches the record changes nothing in the record" do
+    article = Article.create!(title: "Spring lawn care")
+    article.update_columns(updated_at: 1.day.ago)
+    unchanged = article.reload.updated_at
+
+    article.publish(article.save_version)
+
+    assert_equal [ unchanged, nil ], [ article.reload.updated_at, article.written_back ]
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_224901) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_234908) do
   create_table "accounts", force: :cascade do |t|
     t.string "name"
     t.datetime "created_at", null: false
@@ -19,6 +19,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_224901) do
 
   create_table "articles", force: :cascade do |t|
     t.string "title"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "author_id"
+  end
+
+  create_table "authors", force: :cascade do |t|
+    t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
@@ -38,6 +45,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_224901) do
     t.integer "number", null: false
     t.integer "started_from_number"
     t.json "document", default: {}, null: false
+    t.integer "shape", default: 1, null: false
     t.string "status", default: "draft", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

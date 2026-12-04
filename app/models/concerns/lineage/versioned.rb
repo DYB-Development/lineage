@@ -6,12 +6,14 @@ module Lineage
       has_many :versions, -> { in_current_account.order(:id) }, class_name: "Lineage::Version", as: :record, dependent: :destroy
       class_attribute :lineage_drafts, default: :many
       class_attribute :lineage_holds, default: :full_copy
+      class_attribute :lineage_shape, default: 1
     end
 
     class_methods do
-      def versioned(drafts: :many, holds: :full_copy)
+      def versioned(drafts: :many, holds: :full_copy, shape: 1)
         self.lineage_drafts = drafts
         self.lineage_holds = holds
+        self.lineage_shape = shape
       end
     end
 
@@ -20,8 +22,16 @@ module Lineage
     def draft_from(version)
       raise Lineage::NotAFullCopy, "Version #{version.number} holds only changes, so it cannot be loaded back as a draft" unless lineage_holds == :full_copy
 
-      new_draft(version.document, version)
+      new_draft(version.current_document, live_version)
     end
+
+    def missing_references(version)
+      version_references(version.current_document).flat_map do |model, ids|
+        (ids.uniq - model.where(id: ids).pluck(:id)).map { |id| "#{model.model_name.human} #{id}" }
+      end
+    end
+
+    def version_references(_document) = {}
 
     def open_draft = versions.find_by(status: :draft)
 
@@ -29,9 +39,12 @@ module Lineage
 
     def publish(version)
       raise Lineage::OutOfService, "Version #{version.number} is #{version.status}, so it cannot be published" if version.out_of_service?
+      refuse_stale(version)
+      refuse_missing(version)
 
       transaction do
-        write_back(version.document)
+        changes = differences(version.current_document)
+        write_back(changes) if changes.any?
         live_version&.superseded!
         version.live!
       end
@@ -39,10 +52,29 @@ module Lineage
 
     private
 
+    def differences(document)
+      current = version_document
+      document.reject { |key, value| current[key] == value }
+    end
+
+    def refuse_missing(version)
+      missing = missing_references(version)
+      return if missing.empty?
+
+      raise Lineage::MissingReferences, "Version #{version.number} points at #{missing.to_sentence}, which no longer #{missing.one? ? "exists" : "exist"}, so remove #{missing.one? ? "it" : "them"} from the draft first"
+    end
+
+    def refuse_stale(version)
+      live = live_version
+      return if live.nil? || live == version || version.started_from_number == live.number
+
+      raise Lineage::StaleDraft, "Version #{version.number} started from version #{version.started_from_number}, but version #{live.number} is live, so load version #{live.number} into a new draft first"
+    end
+
     def new_draft(document, started_from)
       raise Lineage::DraftOpen, "Version #{open_draft.number} is still a draft, so publish or remove it first" if lineage_drafts == :one && open_draft
 
-      versions.create!(account: Lineage.current_account.call, number: Lineage::Version.where(record: self).maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document)
+      versions.create!(account: Lineage.current_account.call, number: Lineage::Version.where(record: self).maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document, shape: lineage_shape)
     end
   end
 end

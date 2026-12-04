@@ -20,6 +20,8 @@ module Lineage
 
     def out_of_service? = retired? || withdrawn?
 
+    def current_document = (shape...record.lineage_shape).reduce(document) { |upgraded, older| record.upgrade_document(upgraded, from: older) }
+
     private
 
     def draft_in_database? = status_in_database == "draft"
