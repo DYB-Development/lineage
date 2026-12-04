@@ -12,7 +12,7 @@ gem "lineage", github: "DYB-Development/lineage"
 ```
 
 ```
-bin/rails lineage:install:migrations
+bin/rails lineage_engine:install:migrations
 bin/rails db:migrate
 ```
 
