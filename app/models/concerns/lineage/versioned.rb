@@ -79,7 +79,7 @@ module Lineage
     def new_draft(document, started_from)
       raise Lineage::DraftOpen, "Version #{open_draft.number} is still a draft, so publish or remove it first" if lineage_drafts == :one && open_draft
 
-      versions.create!(account: Lineage.current_account.call, number: Lineage::Version.where(record: self).maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document, shape: lineage_shape)
+      versions.create!(account: (Lineage.current_account.call if lineage_accounts), number: Lineage::Version.where(record: self).maximum(:number).to_i + 1, started_from_number: started_from&.number, document: document, shape: lineage_shape)
     end
   end
 end

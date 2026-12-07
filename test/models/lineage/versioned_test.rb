@@ -210,6 +210,14 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     Lineage.current_account = -> { nil }
   end
 
+  test "a version of a record type that keeps no accounts is saved with no account" do
+    Lineage.current_account = -> { Account.create!(name: "Blue Ridge") }
+
+    assert_nil Leaflet.create!(title: "Spring lawn care").save_version.account
+  ensure
+    Lineage.current_account = -> { nil }
+  end
+
   test "publishing a draft that started from an older version than the live one is refused, naming both" do
     article = Article.create!(title: "Spring lawn care")
     first = article.save_version
