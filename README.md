@@ -62,6 +62,10 @@ end
   loaded back as a draft, or `:changes` when it holds only a set of changes.
 - `stale_drafts:` is `:refused` to refuse publishing a draft that started from
   an older version than the live one, or `:allowed` to publish it anyway.
+- `accounts:` is `true` to save each version under the current account and list
+  only that account's versions, or `false` for a record type whose records
+  already limit who sees them, so its versions are saved with no account and
+  listed whatever account is current.
 
 ## Using versions
 

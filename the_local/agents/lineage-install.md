@@ -2,7 +2,7 @@
 name: lineage-install
 description: Use to hook lineage into a project — copying in its versions table with `bin/rails lineage_engine:install:migrations`, and telling lineage which account is current with `Lineage.current_account=`.
 tools: Bash, Read, Edit
-scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
+scope: versions of a record — numbered copies of a record's contents kept per account unless the record type opts out of accounts, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
 
 This local follows the steps below exactly, in order, and invents none. Where a
@@ -56,7 +56,9 @@ record type.
 
    If the app has no account at all, ask whether versions should be saved
    under no account. That is what happens when step 5 is skipped, and every
-   version is then visible to every user.
+   version is then visible to every user. When the app has accounts and only
+   some record types have none, still set the current account here; those
+   record types opt out of accounts in lineage-develop.
 
 5. Create `config/initializers/lineage.rb` with the answer from step 4,
    written as a lambda:
@@ -84,6 +86,7 @@ record type.
 - After updating the gem, run `bin/rails lineage_engine:install:migrations`
   again. It copies only migrations the host does not have yet. Then run
   `bin/rails db:migrate`.
-- Giving a record type versions, publishing, allowing stale drafts, document
+- Giving a record type versions, publishing, allowing stale drafts, saving a
+  record type's versions with no account whatever account is current, document
   shapes and upgrades, references to other records, and saving or finding
   versions are out of scope here. They belong to lineage-develop.

@@ -1,8 +1,8 @@
 ---
 name: lineage-info
-description: Use to learn what lineage offers — numbered versions of a record kept per account, drafts kept apart from the live version, publishing through a write-back the host app supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft.
+description: Use to learn what lineage offers — numbered versions of a record kept per account unless the record type opts out of accounts, drafts kept apart from the live version, publishing through a write-back the host app supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft.
 tools: Read
-scope: versions of a record — numbered copies of a record's contents kept per account, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
+scope: versions of a record — numbered copies of a record's contents kept per account unless the record type opts out of accounts, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
 
 This local explains what lineage is and the words it uses. It makes no changes
@@ -28,8 +28,12 @@ fields by a step the host app supplies.
 
 Reach for it when people need to prepare changes to a record without showing
 them yet, keep a history of what the record held, or bring back what it held
-before. Every version belongs to an account, and versions are only ever found
-within the current account, so one account never sees another's.
+before. By default every version belongs to an account, and versions are only
+ever found within the current account, so one account never sees another's. A
+record type whose records already limit who sees them, such as records that
+belong to no account, can opt out of accounts instead: its versions are saved
+with no account, and a record's versions are listed whatever account is
+current.
 
 ## Interface
 
@@ -87,6 +91,9 @@ lineage declares nothing for this local. Its surface belongs to the other two:
   record and is skipped when nothing differs. It runs in the same transaction
   as the status change, so a write-back that fails leaves the previous live
   version live.
-- **Account** — the owner every version is saved under and looked up within.
+- **Account** — the owner a version is saved under and looked up within. A
+  record type either keeps its versions per account, the default, or opts out
+  of accounts. Where it opts out, its versions are saved with no account and a
+  record's versions are listed under every account.
 - **Public code** — a random code that addresses a version in URLs in place of
   its database id, provided through the public_code gem.
