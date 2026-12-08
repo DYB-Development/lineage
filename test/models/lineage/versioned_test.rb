@@ -230,6 +230,31 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_equal "Version 2 started from version 1, but version 3 is live, so load version 3 into a new draft first", error.message
   end
 
+  test "publishing a draft that started from no version while another is live is refused, saying it started from no version" do
+    article = Article.create!(title: "Spring lawn care")
+    unstarted = article.save_version
+    article.publish(article.save_version)
+
+    error = assert_raises(Lineage::StaleDraft) { article.publish(unstarted) }
+
+    assert_equal "Version 1 started from no version, but version 2 is live, so load version 2 into a new draft first", error.message
+  end
+
+  test "every lineage refusal can be rescued as a Lineage::Refused" do
+    refusals = [ Lineage::OutOfService, Lineage::DraftOpen, Lineage::NotAFullCopy, Lineage::StaleDraft, Lineage::MissingReferences ]
+
+    assert_equal refusals, refusals.select { |refusal| refusal <= Lineage::Refused }
+  end
+
+  test "publishing the version that is already live leaves it live" do
+    article = Article.create!(title: "Spring lawn care")
+    live = article.save_version.tap { |version| article.publish(version) }
+
+    article.publish(live)
+
+    assert_equal live, article.live_version
+  end
+
   test "a record type that allows stale drafts publishes one that started from an older version than the live one" do
     recipe = Recipe.create!(title: "Lemon bars")
     first = recipe.save_version

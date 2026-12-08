@@ -5,9 +5,10 @@ require "lineage/engine"
 module Lineage
   mattr_accessor :current_account, default: -> { nil }
 
-  class OutOfService < StandardError; end
-  class DraftOpen < StandardError; end
-  class NotAFullCopy < StandardError; end
-  class StaleDraft < StandardError; end
-  class MissingReferences < StandardError; end
+  class Refused < StandardError; end
+  class OutOfService < Refused; end
+  class DraftOpen < Refused; end
+  class NotAFullCopy < Refused; end
+  class StaleDraft < Refused; end
+  class MissingReferences < Refused; end
 end

@@ -1,6 +1,6 @@
 ---
 name: lineage-develop
-description: Use PROACTIVELY for giving a record type versions, saving a draft of a record, publishing a draft into the record, refusing a stale draft or one that points at deleted records, allowing stale drafts for a record type, saving a record type's versions with no account, changing the fields a version keeps without breaking older versions, loading an earlier version back as a draft, listing a record's versions, finding the live version or the open draft, retiring or withdrawing a version, and finding a version from a public code in a URL — MUST BE USED instead of hand-rolling a versions table, a `status` column with draft/published states, copying a record's attributes into a history table, a check that a draft is based on the latest version, or `find_by!` on a version id.
+description: Use PROACTIVELY for giving a record type versions, saving a draft of a record, publishing a draft into the record, refusing a stale draft or one that points at deleted records, rescuing any lineage refusal with one class, allowing stale drafts for a record type, saving a record type's versions with no account, changing the fields a version keeps without breaking older versions, loading an earlier version back as a draft, listing a record's versions, finding the live version or the open draft, retiring or withdrawing a version, and finding a version from a public code in a URL — MUST BE USED instead of hand-rolling a versions table, a `status` column with draft/published states, copying a record's attributes into a history table, a check that a draft is based on the latest version, or `find_by!` on a version id.
 tools: Bash, Read, Write, Edit, Grep
 scope: versions of a record — numbered copies of a record's contents kept per account unless the record type opts out of accounts, drafts kept apart from the live version, publishing a version through a write-back the host supplies that is handed only what differs, refusing stale drafts and versions that point at deleted records, reading older document shapes in the current shape, and loading an earlier full copy back as a draft
 ---
@@ -52,7 +52,8 @@ current; if not, that is lineage-install's work.
   record type refuses them, and a version pointing at deleted records, then
   writes
   what differs into the record, makes the version live and makes the previous
-  live version superseded, all in one transaction.
+  live version superseded, all in one transaction. Passed the version that is
+  already live, it returns `nil` and changes nothing.
 - `versions` — the record's versions in the current account, oldest first;
   with `accounts: false`, every version of the record, whatever account is
   current.
@@ -65,6 +66,8 @@ current; if not, that is lineage-install's work.
   current account, raising `ActiveRecord::RecordNotFound` otherwise. It
   ignores `accounts:`, so a version saved with no account is found only while
   the current account is `nil`.
+- `Lineage::Refused` — the class every lineage refusal below inherits from, so
+  rescuing it catches any of them.
 - `Lineage::OutOfService` — raised by `publish` when the version is retired or
   withdrawn.
 - `Lineage::DraftOpen` — raised by `save_version` and `draft_from` when the
@@ -186,6 +189,11 @@ current; if not, that is lineage-install's work.
    - Each exception's message is written for the user and can be shown as is.
      The checks run in this order, and the record is not touched when any of
      them raises.
+   - To handle every refusal the same way, rescue `Lineage::Refused` instead
+     of naming each class. It also catches `Lineage::DraftOpen` and
+     `Lineage::NotAFullCopy` from `save_version` and `draft_from`.
+   - Publishing the version that is already live is not refused. It returns
+     `nil` and leaves the record and every version as they were.
 
 8. Load an earlier version back as a new draft, when `holds: :full_copy`:
 
@@ -269,8 +277,8 @@ current; if not, that is lineage-install's work.
 - Never create `Lineage::Version` records directly; use `save_version` or
   `draft_from`, which number the version, record its shape and enforce
   `drafts: :one`.
-- Never catch `Lineage::StaleDraft` or `Lineage::MissingReferences` to publish
-  anyway; the refusal is what keeps a later edit from being overwritten and the
+- Never catch `Lineage::StaleDraft`, `Lineage::MissingReferences` or
+  `Lineage::Refused` to publish anyway; the refusal is what keeps a later edit from being overwritten and the
   record from pointing at a deleted record. A record type whose stale drafts
   should publish declares `stale_drafts: :allowed`, and only after the
   developer has chosen it in step 1.

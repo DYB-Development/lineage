@@ -21,6 +21,7 @@ develop:
   - open_draft
   - Lineage::Version
   - find_by_public_code!
+  - Lineage::Refused
   - Lineage::OutOfService
   - Lineage::DraftOpen
   - Lineage::NotAFullCopy
