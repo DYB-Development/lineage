@@ -43,6 +43,8 @@ module Lineage
     def live_version = versions.find_by(status: :live)
 
     def publish(version)
+      return if version.live?
+
       raise Lineage::OutOfService, "Version #{version.number} is #{version.status}, so it cannot be published" if version.out_of_service?
       refuse_stale(version)
       refuse_missing(version)

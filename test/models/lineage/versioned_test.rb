@@ -246,6 +246,15 @@ class Lineage::VersionedTest < ActiveSupport::TestCase
     assert_equal refusals, refusals.select { |refusal| refusal <= Lineage::Refused }
   end
 
+  test "publishing the version that is already live leaves it live" do
+    article = Article.create!(title: "Spring lawn care")
+    live = article.save_version.tap { |version| article.publish(version) }
+
+    article.publish(live)
+
+    assert_equal live, article.live_version
+  end
+
   test "a record type that allows stale drafts publishes one that started from an older version than the live one" do
     recipe = Recipe.create!(title: "Lemon bars")
     first = recipe.save_version
