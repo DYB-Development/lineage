@@ -22,7 +22,8 @@ Publishing is refused in three cases: the version is retired or withdrawn, the
 draft started from a version other than the one now live, or the draft points
 at a record that has since been deleted. The second case applies only to a
 record type that refuses stale drafts, which is the default, and a record type
-can allow them instead. When a record type's fields change,
+can allow them instead. Publishing the version that is already live is not
+refused: it leaves that version live and changes nothing. When a record type's fields change,
 versions saved under the old fields are still read, converted to the current
 fields by a step the host app supplies.
 
@@ -73,6 +74,7 @@ lineage declares nothing for this local. Its surface belongs to the other two:
   or withdrawn version keeps the document it had.
 - **Started from** — the version a draft was made from, recorded by number.
 - **Stale draft** — a draft that started from a version other than the one now
+  live, including a draft that started from no version once some version is
   live. A record type either refuses stale drafts, the default, or allows them.
   Where they are refused, a stale draft cannot be published until the live
   version is loaded into a new draft. Where they are allowed, it is published
@@ -86,6 +88,12 @@ lineage declares nothing for this local. Its surface belongs to the other two:
 - **Full copy** or **changes** — what a record type's versions hold. Only a full
   copy can be loaded back as a new draft, and that draft starts from the live
   version, so it can be published.
+- **Refusal** — an error lineage raises instead of making a change: publishing
+  a retired or withdrawn version, publishing a stale draft, publishing a version
+  with missing references, opening a second draft where only one is allowed, or
+  loading a version that holds only changes back as a draft. Every refusal is
+  a `Lineage::Refused`, so a host app can catch all of them in one place, and each
+  message says what to do before trying again.
 - **Write-back** — the step, supplied by the host app, that puts a published
   document into the record. It receives only the fields that differ from the
   record and is skipped when nothing differs. It runs in the same transaction
