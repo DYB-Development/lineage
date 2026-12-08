@@ -85,6 +85,10 @@ live one. Publishing is refused with `Lineage::MissingReferences` when
 a record it points at is gone. `draft_from` starts the new draft from the live
 version, so a reverted draft can be published.
 
+Every refusal is a `Lineage::Refused`, so a host app can rescue that one class
+to catch any of them. Publishing the version that is already live leaves it
+live and changes nothing.
+
 A version's number, record and starting version never change. A draft's
 contents can change until it is published, and any other version refuses a
 change to its contents.
