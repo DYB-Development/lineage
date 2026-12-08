@@ -73,7 +73,8 @@ module Lineage
       live = live_version
       return if lineage_stale_drafts == :allowed || live.nil? || live == version || version.started_from_number == live.number
 
-      raise Lineage::StaleDraft, "Version #{version.number} started from version #{version.started_from_number}, but version #{live.number} is live, so load version #{live.number} into a new draft first"
+      started_from = version.started_from_number ? "version #{version.started_from_number}" : "no version"
+      raise Lineage::StaleDraft, "Version #{version.number} started from #{started_from}, but version #{live.number} is live, so load version #{live.number} into a new draft first"
     end
 
     def new_draft(document, started_from)
